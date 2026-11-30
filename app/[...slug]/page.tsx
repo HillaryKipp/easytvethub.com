@@ -13,7 +13,6 @@ import {
   resolveOgImage,
 } from '@/lib/seo';
 import { toTitleCase, truncateDescription } from '@/lib/utils';
-import { HomeView } from '@/components/HomeView';
 import { ProgrammeView } from '@/components/ProgrammeView';
 import { DepartmentView } from '@/components/DepartmentView';
 import { CourseView } from '@/components/CourseView';
@@ -34,9 +33,9 @@ const RESERVED_SLUGS = new Set([
   'robots.txt',
 ]);
 
-export async function generateStaticParams(): Promise<{ slug?: string[] }[]> {
+export async function generateStaticParams(): Promise<{ slug: string[] }[]> {
   const data = await getDirectoryData();
-  const params: { slug?: string[] }[] = [{ slug: [] }];
+  const params: { slug: string[] }[] = [];
 
   const progById = new Map(data.programmes.map((p) => [p.id, p]));
 
@@ -84,35 +83,12 @@ export async function generateStaticParams(): Promise<{ slug?: string[] }[]> {
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ slug?: string[] }>;
+  params: Promise<{ slug: string[] }>;
 }): Promise<Metadata> {
-  const { slug: rawSlug = [] } = await params;
+  const { slug: rawSlug } = await params;
   const slug = rawSlug.filter(Boolean);
   const { siteUrl } = getEnvConfig();
   const data = await getDirectoryData();
-
-  if (slug.length === 0) {
-    return {
-      title: 'TVET Papers Kenya - CDACC & KNEC Past Papers, Assessor Guides & Candidate Tools | EasyTVET',
-      description:
-        'Download free Kenyan TVET past papers, CDACC assessor guides, candidate tools, cutting lists, and KNEC examination papers across Levels 3, 4, 5, and 6.',
-      alternates: { canonical: `${siteUrl}/` },
-      openGraph: {
-        title: 'TVET Papers Kenya - CDACC & KNEC Past Papers, Assessor Guides & Candidate Tools | EasyTVET',
-        description:
-          'Download free Kenyan TVET past papers, CDACC assessor guides, candidate tools, cutting lists, and KNEC examination papers across Levels 3, 4, 5, and 6.',
-        url: `${siteUrl}/`,
-        images: [{ url: '/og-default.png', width: 1200, height: 630, alt: 'TVET Papers Kenya' }],
-      },
-      twitter: {
-        card: 'summary_large_image',
-        title: 'TVET Papers Kenya - CDACC & KNEC Past Papers, Assessor Guides & Candidate Tools | EasyTVET',
-        description:
-          'Download free Kenyan TVET past papers, CDACC assessor guides, candidate tools, cutting lists, and KNEC examination papers.',
-        images: ['/og-default.png'],
-      },
-    };
-  }
 
   // 1 segment: /{programme}/
   if (slug.length === 1) {
@@ -289,18 +265,14 @@ export async function generateMetadata({
 export default async function CatchAllDirectoryPage({
   params,
 }: {
-  params: Promise<{ slug?: string[] }>;
+  params: Promise<{ slug: string[] }>;
 }): Promise<React.ReactElement> {
-  const { slug: rawSlug = [] } = await params;
+  const { slug: rawSlug } = await params;
   const slug = rawSlug.filter(Boolean);
   const [data, articles] = await Promise.all([
     getDirectoryData(),
     getPublishedArticles(),
   ]);
-
-  if (slug.length === 0) {
-    return <HomeView data={data} articles={articles.slice(0, 6)} />;
-  }
 
   // 1 segment: /{programme}/
   if (slug.length === 1) {

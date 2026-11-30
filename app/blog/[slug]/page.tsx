@@ -5,12 +5,7 @@ import { getEnvConfig } from '@/lib/supabase';
 import { buildArticleSchema } from '@/lib/jsonld';
 import { BlogPostClient } from '@/components/BlogPostClient';
 
-export const dynamicParams = false;
-
-export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const articles = await getPublishedArticles();
-  return articles.map((a) => ({ slug: a.slug }));
-}
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,

@@ -57,17 +57,10 @@ export async function getAuthors(): Promise<Author[]> {
       .order('created_at', { ascending: true });
 
     if (!error && data && data.length > 0) {
-      const dbSlugs = new Set(data.map((a: Author) => a.slug));
-      const merged = [...(data as Author[])];
-      for (const def of DEFAULT_AUTHORS) {
-        if (!dbSlugs.has(def.slug)) {
-          merged.push(def);
-        }
-      }
-      return merged;
+      return data as Author[];
     }
   } catch {
-    // Fall back to default authors if table doesn't exist yet
+    // Fall back to default authors only if Supabase table doesn't exist or is unreachable
   }
   return DEFAULT_AUTHORS;
 }
@@ -91,45 +84,14 @@ export async function getAllArticles(): Promise<Article[]> {
       .order('published_at', { ascending: false });
 
     if (!error && data && data.length > 0) {
-      const dbBySlug = new Map<string, Article>();
-      for (const row of data as Article[]) {
-        dbBySlug.set(row.slug, row);
-      }
-
-      const merged: Article[] = [];
-      // Merge DEFAULT_ARTICLES with DB articles, preferring our enriched long-form content if DB has an older short version
-      for (const def of DEFAULT_ARTICLES) {
-        const existing = dbBySlug.get(def.slug);
-        if (existing) {
-          const useContent =
-            existing.content && existing.content.length > def.content.length
-              ? existing.content
-              : def.content;
-          merged.push({
-            ...existing,
-            title: existing.title || def.title,
-            excerpt: existing.excerpt || def.excerpt,
-            content: useContent,
-          });
-          dbBySlug.delete(def.slug);
-        } else {
-          merged.push(def);
-        }
-      }
-
-      // Append any custom articles created in Supabase that aren't in DEFAULT_ARTICLES
-      for (const custom of dbBySlug.values()) {
-        merged.push(custom);
-      }
-
-      return merged.sort(
+      return (data as Article[]).sort(
         (a, b) =>
           new Date(b.published_at || b.updated_at).getTime() -
           new Date(a.published_at || a.updated_at).getTime()
       );
     }
   } catch {
-    // Fall back to default articles if table doesn't exist yet
+    // Fall back to default articles only if Supabase table doesn't exist or is unreachable
   }
   return [...DEFAULT_ARTICLES].sort(
     (a, b) =>

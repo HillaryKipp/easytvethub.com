@@ -13,7 +13,7 @@ import { getEnvConfig } from '@/lib/supabase';
 import { ArticleCategory, EnrichedArticle } from '@/lib/types';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { siteUrl } = getEnvConfig();

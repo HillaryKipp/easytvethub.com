@@ -11,17 +11,12 @@ import {
   ShieldCheck,
   Globe,
 } from 'lucide-react';
-import { getAuthorBySlug, getAuthors, getArticlesByAuthorId } from '@/lib/blog-data';
+import { getAuthorBySlug, getArticlesByAuthorId } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 import { buildAuthorSchema } from '@/lib/jsonld';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 
-export const dynamicParams = false;
-
-export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const authors = await getAuthors();
-  return authors.map((a) => ({ slug: a.slug }));
-}
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
