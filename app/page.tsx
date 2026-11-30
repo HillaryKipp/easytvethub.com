@@ -4,7 +4,7 @@ import { getPublishedArticles } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 import { HomeView } from '@/components/HomeView';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { siteUrl } = getEnvConfig();

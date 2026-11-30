@@ -100,38 +100,113 @@ export async function getAllArticles(): Promise<Article[]> {
   );
 }
 
+const ARTICLE_SUMMARY_COLUMNS =
+  'id, author_id, title, slug, excerpt, category, source_name, source_url, is_official_source, featured_image_url, featured_image_alt, is_cover_mockup, published, noindex, published_at, created_at, updated_at';
+
+function enrichArticle(
+  article: Article,
+  authorMap: Map<string, Author>,
+  authorBySlug: Map<string, Author>
+): EnrichedArticle {
+  const fallbackAuthor = DEFAULT_AUTHORS[0];
+  const author =
+    authorMap.get(article.author_id) ||
+    (article.author_id.includes('editorial')
+      ? authorBySlug.get('editorial-board')
+      : authorBySlug.get('hillary-kipkorir')) ||
+    fallbackAuthor;
+  return {
+    ...article,
+    author,
+    path: `/blog/${article.slug}/`,
+    reading_time_minutes: article.content ? calculateReadingTime(article.content) : 5,
+  };
+}
+
 export async function getPublishedArticles(): Promise<EnrichedArticle[]> {
-  const allArticles = await getAllArticles();
+  const [allArticles, authors] = await Promise.all([getAllArticles(), getAuthors()]);
+  const authorMap = new Map(authors.map((a) => [a.id, a]));
+  const authorBySlug = new Map(authors.map((a) => [a.slug, a]));
+
+  return allArticles
+    .filter((a) => a.published)
+    .map((article) => enrichArticle(article, authorMap, authorBySlug));
+}
+
+export async function getPublishedArticleSummaries(limit?: number): Promise<EnrichedArticle[]> {
+  const supabase = getSupabaseClient();
   const authors = await getAuthors();
   const authorMap = new Map(authors.map((a) => [a.id, a]));
   const authorBySlug = new Map(authors.map((a) => [a.slug, a]));
 
-  const fallbackAuthor = DEFAULT_AUTHORS[0];
+  try {
+    let query = supabase
+      .from('articles')
+      .select(ARTICLE_SUMMARY_COLUMNS)
+      .eq('published', true)
+      .order('published_at', { ascending: false });
 
-  return allArticles
+    if (limit) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+
+    if (!error && data && data.length > 0) {
+      return (data as unknown as Article[]).map((row) =>
+        enrichArticle({ ...row, content: '' }, authorMap, authorBySlug)
+      );
+    }
+  } catch {
+    // Fall back to default articles only if Supabase table doesn't exist or is unreachable
+  }
+
+  const fallback = [...DEFAULT_ARTICLES]
     .filter((a) => a.published)
-    .map((article) => {
-      const author =
-        authorMap.get(article.author_id) ||
-        (article.author_id.includes('editorial')
-          ? authorBySlug.get('editorial-board')
-          : authorBySlug.get('hillary-kipkorir')) ||
-        fallbackAuthor;
-      return {
-        ...article,
-        author,
-        path: `/blog/${article.slug}/`,
-        reading_time_minutes: calculateReadingTime(article.content),
-      };
-    });
+    .sort(
+      (a, b) =>
+        new Date(b.published_at || b.updated_at).getTime() -
+        new Date(a.published_at || a.updated_at).getTime()
+    );
+  const sliced = limit ? fallback.slice(0, limit) : fallback;
+  return sliced.map((article) => enrichArticle(article, authorMap, authorBySlug));
 }
 
 export async function getArticleBySlug(slug: string): Promise<EnrichedArticle | null> {
-  const articles = await getPublishedArticles();
-  return articles.find((a) => a.slug === slug) || null;
+  const supabase = getSupabaseClient();
+  const authors = await getAuthors();
+  const authorMap = new Map(authors.map((a) => [a.id, a]));
+  const authorBySlug = new Map(authors.map((a) => [a.slug, a]));
+
+  try {
+    const { data, error } = await supabase
+      .from('articles')
+      .select('*')
+      .eq('slug', slug)
+      .eq('published', true)
+      .maybeSingle();
+
+    if (!error && data) {
+      return enrichArticle(data as Article, authorMap, authorBySlug);
+    }
+    // If Supabase succeeded and returned null, check whether the table has any rows at all
+    if (!error && !data) {
+      const { count } = await supabase
+        .from('articles')
+        .select('id', { count: 'exact', head: true });
+      if (count && count > 0) {
+        return null;
+      }
+    }
+  } catch {
+    // Fall back to default articles if Supabase is unreachable
+  }
+
+  const fallback = DEFAULT_ARTICLES.find((a) => a.slug === slug && a.published);
+  return fallback ? enrichArticle(fallback, authorMap, authorBySlug) : null;
 }
 
 export async function getArticlesByAuthorId(authorId: string): Promise<EnrichedArticle[]> {
-  const articles = await getPublishedArticles();
+  const articles = await getPublishedArticleSummaries();
   return articles.filter((a) => a.author_id === authorId || a.author.id === authorId);
 }

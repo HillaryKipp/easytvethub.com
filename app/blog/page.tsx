@@ -8,7 +8,7 @@ import {
   ArrowRight,
   Zap,
 } from 'lucide-react';
-import { getPublishedArticles } from '@/lib/blog-data';
+import { getPublishedArticleSummaries } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 import { ArticleCategory, EnrichedArticle } from '@/lib/types';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -65,7 +65,7 @@ function categoryBadge(category: ArticleCategory) {
 }
 
 export default async function BlogIndexPage() {
-  const articles = await getPublishedArticles();
+  const articles = await getPublishedArticleSummaries();
   const featuredArticle = articles[0];
   const remainingArticles = articles.slice(1);
 

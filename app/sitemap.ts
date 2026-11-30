@@ -3,7 +3,7 @@ import { getDirectoryData } from '@/lib/data';
 import { getAuthors, getPublishedArticles } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 
-export const dynamic = 'force-dynamic';
+export const dynamic = 'force-static';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { siteUrl } = getEnvConfig();

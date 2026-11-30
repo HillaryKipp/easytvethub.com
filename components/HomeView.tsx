@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Search,
   ArrowRight,
   ChevronDown,
 } from 'lucide-react';
-import { ArticleCategory, DirectoryData, EnrichedArticle } from '@/lib/types';
+import { Article, ArticleCategory, Author, DirectoryData, EnrichedArticle } from '@/lib/types';
+import { getSupabaseClient } from '@/lib/supabase';
 import { formatDate, getAutoResourceTitle, toTitleCase } from '@/lib/utils';
 import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@/lib/jsonld';
 
@@ -67,13 +68,58 @@ function getShortProgLabel(slug?: string): string {
 
 export function HomeView({
   data,
-  articles = [],
+  articles: initialArticles = [],
 }: {
   data: DirectoryData;
   articles?: EnrichedArticle[];
 }) {
+  const [articles, setArticles] = useState<EnrichedArticle[]>(initialArticles);
   const [selectedProgrammeFilter, setSelectedProgrammeFilter] = useState<ProgrammeFilter>('all');
   const [openDeptId, setOpenDeptId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = getSupabaseClient();
+    Promise.all([
+      supabase
+        .from('articles')
+        .select(
+          'id, author_id, title, slug, excerpt, category, source_name, source_url, is_official_source, featured_image_url, featured_image_alt, is_cover_mockup, published, noindex, published_at, created_at, updated_at'
+        )
+        .eq('published', true)
+        .order('published_at', { ascending: false })
+        .limit(6),
+      supabase.from('authors').select('*'),
+    ])
+      .then(([artRes, authRes]) => {
+        if (!active || artRes.error || !artRes.data || artRes.data.length === 0) return;
+        const authors = (authRes.data as Author[]) || [];
+        const authorMap = new Map(authors.map((a) => [a.id, a]));
+        const fallbackAuthor: Author = authors[0] || initialArticles[0]?.author || {
+          id: 'author-default',
+          name: 'EasyTVET Editorial',
+          slug: 'editorial-board',
+          role_title: 'Editorial Desk',
+          bio: '',
+          social_links: {},
+          is_verified: true,
+          created_at: '',
+          updated_at: '',
+        };
+        const enriched: EnrichedArticle[] = (artRes.data as unknown as Article[]).map((row) => ({
+          ...row,
+          content: '',
+          author: authorMap.get(row.author_id) || fallbackAuthor,
+          path: `/blog/${row.slug}/`,
+          reading_time_minutes: 5,
+        }));
+        setArticles(enriched);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const progById = new Map(data.programmes.map((p) => [p.id, p]));
 

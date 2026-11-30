@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getArticleBySlug, getPublishedArticles } from '@/lib/blog-data';
+import { getArticleBySlug, getPublishedArticleSummaries } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 import { buildArticleSchema } from '@/lib/jsonld';
 import { BlogPostClient } from '@/components/BlogPostClient';
@@ -70,8 +70,8 @@ export default async function BlogPostPage({
     notFound();
   }
 
-  const allArticles = await getPublishedArticles();
-  const suggestedArticle = allArticles.find((a) => a.slug !== article.slug) || null;
+  const recentArticles = await getPublishedArticleSummaries(5);
+  const suggestedArticle = recentArticles.find((a) => a.slug !== article.slug) || null;
 
   const articleSchema = buildArticleSchema(article);
 
