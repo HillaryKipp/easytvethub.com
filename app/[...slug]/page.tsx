@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getDirectoryData } from '@/lib/data';
 import { getPublishedArticles } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
+import { slimCourse } from '@/lib/slim';
 import {
   getCourseMetaDescription,
   getCourseMetaTitle,
@@ -279,7 +280,7 @@ export default async function CatchAllDirectoryPage({
     const prog = data.programmes.find((p) => p.slug === slug[0]);
     if (!prog) notFound();
     const depts = data.departments.filter((d) => d.programme_id === prog.id);
-    const courses = data.courses.filter((c) => c.programme.id === prog.id);
+    const courses = data.courses.filter((c) => c.programme.id === prog.id).map(slimCourse);
     return <ProgrammeView programme={prog} departments={depts} courses={courses} />;
   }
 

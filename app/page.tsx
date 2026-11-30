@@ -3,6 +3,7 @@ import { getDirectoryData } from '@/lib/data';
 import { getPublishedArticleSummaries } from '@/lib/blog-data';
 import { getEnvConfig } from '@/lib/supabase';
 import { HomeView } from '@/components/HomeView';
+import { slimCourse } from '@/lib/slim';
 import type { DirectoryData } from '@/lib/types';
 
 export const dynamic = 'force-static';
@@ -43,15 +44,7 @@ export default async function HomePage() {
   const slimData: DirectoryData = {
     programmes: data.programmes.map((p) => ({ ...p, intro: null, description: null, faq: [] })),
     departments: data.departments.map((d) => ({ ...d, intro: null, description: null, faq: [] })),
-    courses: data.courses.map((c) => ({
-      ...c,
-      intro: null,
-      description: null,
-      faq: [],
-      units: [],
-      programme: { ...c.programme, intro: null, description: null, faq: [] },
-      department: { ...c.department, intro: null, description: null, faq: [] },
-    })) as DirectoryData['courses'],
+    courses: data.courses.map(slimCourse),
     modules: [],
     units: [],
     resources: [],
