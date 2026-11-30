@@ -67725,20 +67725,20 @@
     "resourceCount": 10
   },
   {
-    "id": "article-d06385ea-3653-4a8c-9cfc-0ca3b28dd125",
-    "type": "article",
-    "name": "From Setback to Solar Success at 50: Jonathan Kibet’s TVET Reskilling Journey at Kaiboi National Polytechnic",
-    "level": null,
-    "path": "/blog/jonathan-kibet-solar-pv-reskilling-kaiboi-national-polytechnic-kenya/",
-    "breadcrumb": "Blog › course spotlight",
-    "resourceCount": 0
-  },
-  {
     "id": "article-643e6a85-0173-4a27-9e42-87820501448d",
     "type": "article",
     "name": "Meet Kevin Furaha (\"Mr. Robot\"): The TENP Alumnus & Telecommunication Trainer Building Assistive Robots in Kenya",
     "level": null,
     "path": "/blog/kevin-furaha-mr-robot-tenp-assistive-robot-kenya/",
+    "breadcrumb": "Blog › course spotlight",
+    "resourceCount": 0
+  },
+  {
+    "id": "article-d06385ea-3653-4a8c-9cfc-0ca3b28dd125",
+    "type": "article",
+    "name": "From Setback to Solar Success at 50: Jonathan Kibet’s TVET Reskilling Journey at Kaiboi National Polytechnic",
+    "level": null,
+    "path": "/blog/jonathan-kibet-solar-pv-reskilling-kaiboi-national-polytechnic-kenya/",
     "breadcrumb": "Blog › course spotlight",
     "resourceCount": 0
   },

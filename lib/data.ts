@@ -13,47 +13,80 @@ import {
 } from './types';
 
 const BATCH_SIZE = 1000;
+const MAX_RETRIES = 3;
 
-async function fetchAllPaginated<T>(
+async function fetchAllPaginated<T extends { id: string }>(
   table: string,
-  orderBy: string,
+  orderBy: keyof T & string,
   ascending = true,
   filterPublished = false
 ): Promise<T[]> {
   const supabase = getSupabaseClient();
   const allRows: T[] = [];
-  let from = 0;
+  let lastId: string | null = null;
 
   while (true) {
-    let query = supabase
-      .from(table)
-      .select('*')
-      .order(orderBy, { ascending })
-      .order('id', { ascending: true })
-      .range(from, from + BATCH_SIZE - 1);
+    let batch: T[] | null = null;
+    let lastError: string | null = null;
 
-    if (filterPublished) {
-      query = query.eq('published', true);
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      let query = supabase
+        .from(table)
+        .select('*')
+        .order('id', { ascending: true })
+        .limit(BATCH_SIZE);
+
+      if (lastId) {
+        query = query.gt('id', lastId);
+      }
+
+      if (filterPublished) {
+        query = query.eq('published', true);
+      }
+
+      const { data, error } = await query;
+
+      if (!error) {
+        batch = (data as T[]) ?? [];
+        lastError = null;
+        break;
+      }
+
+      lastError = error.message;
+      if (attempt < MAX_RETRIES) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+      }
     }
 
-    const { data, error } = await query;
-
-    if (error) {
-      throw new Error(`Failed to fetch table "${table}" from Supabase: ${error.message}`);
+    if (lastError) {
+      throw new Error(`Failed to fetch table "${table}" from Supabase: ${lastError}`);
     }
 
-    if (!data || data.length === 0) {
+    if (!batch || batch.length === 0) {
       break;
     }
 
-    allRows.push(...(data as T[]));
+    allRows.push(...batch);
+    lastId = batch[batch.length - 1].id;
 
-    if (data.length < BATCH_SIZE) {
+    if (batch.length < BATCH_SIZE) {
       break;
     }
-
-    from += BATCH_SIZE;
   }
+
+  // Sort in memory by the requested column (with id tie-breaker) to avoid unindexed DB sorts
+  allRows.sort((a, b) => {
+    const av = a[orderBy] as unknown;
+    const bv = b[orderBy] as unknown;
+    let cmp = 0;
+    if (typeof av === 'number' && typeof bv === 'number') {
+      cmp = av - bv;
+    } else {
+      cmp = String(av ?? '').localeCompare(String(bv ?? ''));
+    }
+    if (!ascending) cmp = -cmp;
+    return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
+  });
 
   return allRows;
 }
